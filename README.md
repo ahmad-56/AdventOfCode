@@ -55,12 +55,12 @@ advent-of-code/
 
 ---
 ## ⭐ Progress
-> Last updated: 23rd September 2026
-<br>Latest Puzzle Solved: 2017 Day 4 Part 2
+> Last updated: 10th October 2026
+<br>Latest Puzzle Solved: 2015 Day 15 Part 1 & 2
 <table>
   <tr>
     <th align="center">Total Progress:</th>
-    <th align="center">71*/524</th>
+    <th align="center">73*/524</th>
   </tr>
 </table>
 
@@ -80,8 +80,8 @@ advent-of-code/
   <tr><td align="center">2018</td><td align="center">4*</td><td align="center">50</td></tr>
   <tr><td align="center">2017</td><td align="center">6*</td><td align="center">50</td></tr>
   <tr><td align="center">2016</td><td align="center">4*</td><td align="center">50</td></tr>
-  <tr><td align="center">2015</td><td align="center">12*</td><td align="center">50</td></tr>
-  <tr><td align="center">Total</td><td align="center">71*</td><td align="center">524</td></tr>
+  <tr><td align="center">2015</td><td align="center">14*</td><td align="center">50</td></tr>
+  <tr><td align="center">Total</td><td align="center">73*</td><td align="center">524</td></tr>
 </table>
 
 
