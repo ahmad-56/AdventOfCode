@@ -1,289 +1,142 @@
+"""Update the Advent of Code progress table in the README beside this script."""
+import os
 import re
+import tempfile
+from datetime import date
 from pathlib import Path
 
 
-# --------------------------------------------------
-# README location
-# --------------------------------------------------
+START_YEAR = 2015
+END_YEAR = date.today().year  # Use a number such as 2026 to set a fixed limit.
+DAYS_FROM_2025 = 12  # Default for new years. Set a year's capacity in its README row.
 
-readme_path = Path(__file__).parent / "README.md"
-
-if not readme_path.exists():
-    print("ERROR: README.md was not found.")
-    exit()
-
-
-# --------------------------------------------------
-# Get and validate date
-# --------------------------------------------------
-
-date_updated = input("Date updated: ").strip()
-
-if not date_updated:
-    print("ERROR: Date cannot be empty.")
-    exit()
-
-
-# --------------------------------------------------
-# Get and validate year
-# --------------------------------------------------
-
-while True:
-    year_input = input("Year: ").strip()
-
-    if not year_input.isdigit():
-        print("ERROR: Year must be a number.")
-        continue
-
-    year = int(year_input)
-
-    if year < 2015 or year > 2026:
-        print("ERROR: AoC years must be between 2015 and 2026.")
-        continue
-
-    break
-
-
-# --------------------------------------------------
-# Get and validate day
-# --------------------------------------------------
-
-while True:
-    day_input = input("Day: ").strip()
-
-    if not day_input.isdigit():
-        print("ERROR: Day must be a number.")
-        continue
-
-    day = int(day_input)
-
-    if day < 1 or day > 25:
-        print("ERROR: Day must be between 1 and 25.")
-        continue
-
-    break
-
-
-# --------------------------------------------------
-# Get and validate solved parts
-# --------------------------------------------------
-
-while True:
-    parts_input = input(
-        "Solved parts (e.g. 1,2 or 1): "
-    ).strip()
-
-    parts_input = parts_input.replace(" ", "")
-
-    parts = parts_input.split(",")
-
-    if not all(part in ["1", "2"] for part in parts):
-        print("ERROR: Parts can only be 1 or 2.")
-        continue
-
-    # Remove duplicate parts
-    parts = list(dict.fromkeys(parts))
-
-    if len(parts) == 0:
-        print("ERROR: You must enter at least one part.")
-        continue
-
-    break
-
-
-# --------------------------------------------------
-# Generate puzzle name
-# --------------------------------------------------
-
-if len(parts) == 2:
-    puzzle_solved = f"{year} Day {day} Part 1 & 2"
-else:
-    puzzle_solved = f"{year} Day {day} Part {parts[0]}"
-
-stars_added = len(parts)
-
-
-# --------------------------------------------------
-# Read README
-# --------------------------------------------------
-
-readme = readme_path.read_text(encoding="utf-8")
-
-
-# --------------------------------------------------
-# Check that the year exists in README
-# --------------------------------------------------
-
-year_pattern = (
-    rf'(<td align="center">{year}</td>'
-    rf'<td align="center">)(\d+)(\*)'
+README = Path(__file__).with_name("README.md")
+ROW = re.compile(
+    r'(?P<open><tr>\s*<td align="center">)(?P<year>\d{4}|Total)'
+    r'(?P<middle></td>\s*<td align="center">)(?P<stars>\d+)\*'
+    r'(?P<separator></td>\s*<td align="center">)(?P<maximum>\d+)'
+    r'(?P<close></td>\s*</tr>)', re.IGNORECASE
 )
-
-year_match = re.search(year_pattern, readme)
-
-if not year_match:
-    print(f"ERROR: Year {year} was not found in the README.")
-    print("Make sure the year has a row in the Progress table.")
-    exit()
-
-
-# --------------------------------------------------
-# Get current stars for the year
-# --------------------------------------------------
-
-current_stars = int(year_match.group(2))
-
-
-# --------------------------------------------------
-# Check for duplicate puzzle
-# --------------------------------------------------
-
-if re.search(
-    rf"Latest Puzzle Solved: {year} Day {day} ",
-    readme,
+PROGRESS = re.compile(
+    r'(<th align="center">Total Progress:</th>\s*<th align="center">)\d+\*/\d+',
     re.IGNORECASE
-):
-    print(
-        f"WARNING: {year} Day {day} may already be recorded."
-    )
-
-    confirm = input("Continue anyway? (y/n): ").strip().lower()
-
-    if confirm != "y":
-        print("Update cancelled.")
-        exit()
-
-
-# --------------------------------------------------
-# Calculate new stars for the year
-# --------------------------------------------------
-
-new_stars = current_stars + stars_added
-
-
-# --------------------------------------------------
-# Update year's star count
-# --------------------------------------------------
-
-readme = re.sub(
-    year_pattern,
-    rf'\g<1>{new_stars}\g<3>',
-    readme,
-    count=1
 )
+UPDATED = re.compile(r"> Last updated: [^\r\n]*")
+LATEST = re.compile(r"<br\s*/?>La(?:te|ste)st Puzzle Solved: ([^\r\n]*)", re.IGNORECASE)
 
 
-# --------------------------------------------------
-# Calculate total stars
-# --------------------------------------------------
-
-year_stars = re.findall(
-    r'<tr><td align="center">20\d{2}</td>'
-    r'<td align="center">(\d+)\*</td>',
-    readme
-)
-
-total_stars = sum(int(stars) for stars in year_stars)
+def ask_number(label, minimum, maximum):
+    while True:
+        value = input(f"{label}: ").strip()
+        if value.isdecimal() and len(value) <= 10 and minimum <= int(value) <= maximum:
+            return int(value)
+        print(f"ERROR: {label} must be between {minimum} and {maximum}.")
 
 
-# --------------------------------------------------
-# Calculate total possible stars
-# --------------------------------------------------
-
-year_totals = re.findall(
-    r'<tr><td align="center">20\d{2}</td>'
-    r'<td align="center">\d+\*</td>'
-    r'<td align="center">(\d+)</td></tr>',
-    readme
-)
-
-total_possible_stars = sum(
-    int(total) for total in year_totals
-)
+def ask_parts():
+    while True:
+        parts = {part.strip() for part in input("Solved parts (e.g. 1,2 or 1): ").split(",")}
+        if parts <= {"1", "2"}:
+            return parts
+        print("ERROR: Enter 1, 2 or 1,2.")
 
 
-# --------------------------------------------------
-# Update date
-# --------------------------------------------------
-
-readme = re.sub(
-    r"> Last updated: .*",
-    f"> Last updated: {date_updated}",
-    readme,
-    count=1
-)
+def format_row(template, label, stars, maximum):
+    return (f"{template['open']}{label}{template['middle']}{stars}*"
+            f"{template['separator']}{maximum}{template['close']}")
 
 
-# --------------------------------------------------
-# Update latest puzzle
-# --------------------------------------------------
+def main():
+    if not 1000 <= START_YEAR <= END_YEAR <= 9999:
+        raise ValueError("Check START_YEAR and END_YEAR. Use four-digit years in ascending order.")
+    original = README.read_bytes()
+    readme = original.decode("utf-8")
+    newline = "\r\n" if "\r\n" in readme else "\n"
+    total_rows = [m for m in ROW.finditer(readme) if m["year"].lower() == "total"]
+    latest = LATEST.search(readme)
+    if len(total_rows) != 1 or not latest or not UPDATED.search(readme) or not PROGRESS.search(readme):
+        raise ValueError("Check the README's Total row, Total Progress, last updated and latest puzzle labels.")
+    total = total_rows[0]
+    table_start = readme.lower().rfind("<table", 0, total.start())
+    table_end = readme.lower().find("</table>", total.end())
+    if table_start < 0 or table_end < 0:
+        raise ValueError("The Total row must be inside the HTML progress table.")
+    rows = {}
+    for match in ROW.finditer(readme, table_start, table_end):
+        if match["year"].isdecimal():
+            key = int(match["year"])
+            if key in rows:
+                raise ValueError(f"Two progress rows found for {key}.")
+            rows[key] = match
+    year_cells = re.findall(r'<tr>\s*<td\b[^>]*>\s*\d{4}\s*</td>', readme[table_start:table_end], re.I)
+    if len(year_cells) != len(rows):
+        raise ValueError("A year row has an unexpected format. Check its star count and maximum.")
 
-readme = re.sub(
-    r"<br>Lastest Puzzle Solved: .*",
-    f"<br>Latest Puzzle Solved: {puzzle_solved}",
-    readme,
-    count=1
-)
+    updated = input("Date updated: ").strip()
+    if not updated:
+        raise ValueError("Date cannot be empty.")
+    year = ask_number("Year", START_YEAR, END_YEAR)
+    row = rows.get(year)
+    if year <= 2024:
+        days = 25
+    elif year <= 2026:
+        days = 12
+    elif row:
+        days = int(row["maximum"]) // 2
+    else:
+        days = DAYS_FROM_2025
+    if days < 1 or (row and int(row["maximum"]) != days * 2):
+        raise ValueError(f"Check the maximum for {year} in the README. Expected {days * 2} stars.")
+    day = ask_number("Day", 1, days)
+    parts = ask_parts()
+    puzzle = f"{year} Day {day} Part " + " & ".join(sorted(parts))
+    if re.match(rf"{year}\s+Day\s+{day}\b", latest[1], re.I):
+        print(f"WARNING: {year} Day {day} is the latest recorded puzzle. Only add newly earned stars.")
+        if input("Continue anyway? (y/n): ").strip().lower() != "y":
+            print("Update cancelled.")
+            return
 
-# If the README already has the corrected spelling
-readme = re.sub(
-    r"<br>Latest Puzzle Solved: .*",
-    f"<br>Latest Puzzle Solved: {puzzle_solved}",
-    readme,
-    count=1
-)
+    stars = (int(row["stars"]) if row else 0) + len(parts)
+    if stars > days * 2:
+        raise ValueError(f"This would exceed the {days * 2} stars available for {year}.")
+    # Totals reflect every displayed year, even if the input range is narrowed.
+    earned = sum(int(m["stars"]) for m in rows.values()) + len(parts)
+    possible = sum(int(m["maximum"]) for m in rows.values())
+    if not row:
+        possible += days * 2
+    edits = [(total.start(), total.end(), format_row(total, "Total", earned, possible))]
+    if row:
+        edits.append((row.start("stars"), row.end("stars"), str(stars)))
+    else:
+        # Follow the ordering and indentation of the existing annual rows.
+        years = list(rows)
+        descending = len(years) > 1 and years[0] > years[-1]
+        anchor = next((m for y, m in rows.items() if (y < year if descending else y > year)), total)
+        before = readme[readme.rfind("\n", 0, anchor.start()) + 1:anchor.start()]
+        indent = before if not before.strip() else ""
+        new_row = format_row(anchor, year, stars, days * 2)
+        edits.append((anchor.start(), anchor.start(), new_row + newline + indent))
+    for start, end, replacement in sorted(edits, reverse=True):
+        readme = readme[:start] + replacement + readme[end:]
+    readme = PROGRESS.sub(lambda m: f"{m[1]}{earned}*/{possible}", readme, count=1)
+    readme = LATEST.sub(lambda m: f"<br>Latest Puzzle Solved: {puzzle}", readme, count=1)
+    readme = UPDATED.sub(lambda m: f"> Last updated: {updated}", readme, count=1)
+
+    with tempfile.NamedTemporaryFile(dir=README.parent, delete=False) as temp:
+        draft = Path(temp.name)
+    try:
+        draft.write_bytes(readme.encode("utf-8"))
+        if README.read_bytes() != original:
+            raise ValueError("README.md changed while you were entering the puzzle. Please retry.")
+        os.replace(draft, README)
+    finally:
+        draft.unlink(missing_ok=True)
+    print(f"\nREADME UPDATED SUCCESSFULLY\nDate: {updated}\nPuzzle: {puzzle}")
+    print(f"Stars added: {len(parts)}\nYear progress: {stars}*\nTotal progress: {earned}*/{possible}")
 
 
-# --------------------------------------------------
-# Update Total Progress
-# --------------------------------------------------
-
-readme = re.sub(
-    r'(<th align="center">Total Progress:</th>\s*'
-    r'<th align="center">)\d+\*/\d+',
-    rf'\g<1>{total_stars}*/{total_possible_stars}',
-    readme,
-    count=1
-)
-
-
-# --------------------------------------------------
-# Update Total row
-# --------------------------------------------------
-
-readme = re.sub(
-    r'(<tr><td align="center">Total</td>'
-    r'<td align="center">)\d+\*'
-    r'(</td><td align="center">)\d+',
-    rf'\g<1>{total_stars}*\g<2>{total_possible_stars}',
-    readme,
-    count=1
-)
-
-
-# --------------------------------------------------
-# Save README
-# --------------------------------------------------
-
-readme_path.write_text(
-    readme,
-    encoding="utf-8"
-)
-
-
-# --------------------------------------------------
-# Display result
-# --------------------------------------------------
-
-print("\n" + "=" * 40)
-print("README UPDATED SUCCESSFULLY")
-print("=" * 40)
-
-print(f"Date:           {date_updated}")
-print(f"Year:           {year}")
-print(f"Day:            {day}")
-print(f"Puzzle:         {puzzle_solved}")
-print(f"Stars added:    {stars_added}")
-print(f"Year progress:  {new_stars}*")
-print(f"Total progress: {total_stars}*/{total_possible_stars}")
-print("=" * 40)
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError) as error:
+        raise SystemExit(f"ERROR: {error}")
