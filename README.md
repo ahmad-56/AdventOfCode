@@ -29,6 +29,8 @@ Moreover I have shared all my progress in the [progress](#-progress) section. Pr
 manually change the progress and update it whenever I solved a new probelm. However, now I use a python program
 which inputs the user the date and puzzle solved and automatically updates the `README` file.
 
+Latest year added: 2026
+
 ---
 
 ## 📂 Structure of Folders
@@ -60,7 +62,7 @@ advent-of-code/
 <table>
   <tr>
     <th align="center">Total Progress:</th>
-    <th align="center">73*/524</th>
+    <th align="center">73*/548</th>
   </tr>
 </table>
 
@@ -70,6 +72,7 @@ advent-of-code/
     <th align="center">Stars</th>
     <th align="center">Out of</th>
   </tr>
+  <tr><td align="center">2026</td><td align="center">0</td><td align="center">24</td></tr>
   <tr><td align="center">2025</td><td align="center">7*</td><td align="center">24</td></tr>
   <tr><td align="center">2024</td><td align="center">4*</td><td align="center">50</td></tr>
   <tr><td align="center">2023</td><td align="center">4*</td><td align="center">50</td></tr>
@@ -81,7 +84,7 @@ advent-of-code/
   <tr><td align="center">2017</td><td align="center">6*</td><td align="center">50</td></tr>
   <tr><td align="center">2016</td><td align="center">4*</td><td align="center">50</td></tr>
   <tr><td align="center">2015</td><td align="center">14*</td><td align="center">50</td></tr>
-  <tr><td align="center">Total</td><td align="center">73*</td><td align="center">524</td></tr>
+  <tr><td align="center">Total</td><td align="center">73*</td><td align="center">548</td></tr>
 </table>
 
 
@@ -92,4 +95,4 @@ advent-of-code/
 
 ---
 
-*Solutions by Ahmad*
+*Solutions by SMAhmadH*
