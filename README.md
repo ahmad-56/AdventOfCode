@@ -57,12 +57,12 @@ advent-of-code/
 
 ---
 ## ⭐ Progress
-> Last updated: 10th October 2026
-<br>Latest Puzzle Solved: 2015 Day 15 Part 1 & 2
+> Last updated: 17th December 2026
+<br>Latest Puzzle Solved: 2026 Day 2 Part 1 & 2
 <table>
   <tr>
     <th align="center">Total Progress:</th>
-    <th align="center">73*/548</th>
+    <th align="center">77*/548</th>
   </tr>
 </table>
 
@@ -72,7 +72,7 @@ advent-of-code/
     <th align="center">Stars</th>
     <th align="center">Out of</th>
   </tr>
-  <tr><td align="center">2026</td><td align="center">0</td><td align="center">24</td></tr>
+  <tr><td align="center">2026</td><td align="center">4*</td><td align="center">24</td></tr>
   <tr><td align="center">2025</td><td align="center">7*</td><td align="center">24</td></tr>
   <tr><td align="center">2024</td><td align="center">4*</td><td align="center">50</td></tr>
   <tr><td align="center">2023</td><td align="center">4*</td><td align="center">50</td></tr>
@@ -84,7 +84,7 @@ advent-of-code/
   <tr><td align="center">2017</td><td align="center">6*</td><td align="center">50</td></tr>
   <tr><td align="center">2016</td><td align="center">4*</td><td align="center">50</td></tr>
   <tr><td align="center">2015</td><td align="center">14*</td><td align="center">50</td></tr>
-  <tr><td align="center">Total</td><td align="center">73*</td><td align="center">548</td></tr>
+  <tr><td align="center">Total</td><td align="center">77*</td><td align="center">548</td></tr>
 </table>
 
 
