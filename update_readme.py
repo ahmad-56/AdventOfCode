@@ -13,7 +13,7 @@ DAYS_FROM_2025 = 12  # Default for new years. Set a year's capacity in its READM
 README = Path(__file__).with_name("README.md")
 ROW = re.compile(
     r'(?P<open><tr>\s*<td align="center">)(?P<year>\d{4}|Total)'
-    r'(?P<middle></td>\s*<td align="center">)(?P<stars>\d+)\*'
+    r'(?P<middle></td>\s*<td align="center">)(?P<stars>\d+)(?P<suffix>\*?)'
     r'(?P<separator></td>\s*<td align="center">)(?P<maximum>\d+)'
     r'(?P<close></td>\s*</tr>)', re.IGNORECASE
 )
@@ -23,6 +23,34 @@ PROGRESS = re.compile(
 )
 UPDATED = re.compile(r"> Last updated: [^\r\n]*")
 LATEST = re.compile(r"<br\s*/?>La(?:te|ste)st Puzzle Solved: ([^\r\n]*)", re.IGNORECASE)
+
+
+MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
+
+
+def ask_update_date():
+    print("UPDATE DATE - Format: DD MM YY\n")
+    while True:
+        value = input("Date updated: ").strip()
+        match = re.fullmatch(r"([0-9]{1,2})(st|nd|rd|th)\s+([a-z]+)\s+([0-9]{4})", value, re.I)
+        if not match or match[3].title() not in MONTHS:
+            print("ERROR: Enter a date like 17th December 2026.")
+            continue
+        day = int(match[1])
+        month = match[3].title()
+        try:
+            date(int(match[4]), MONTHS.index(month) + 1, day)
+        except ValueError:
+            print("ERROR: That date does not exist. Check the day, month and year.")
+            continue
+        suffix = "th" if 11 <= day <= 13 else {1: "st", 2: "nd", 3: "rd"}.get(day % 10, "th")
+        if match[2].lower() != suffix:
+            print(f"ERROR: Use {day}{suffix} for this day.")
+            continue
+        return f"{day}{suffix} {month} {match[4]}"
 
 
 def ask_number(label, minimum, maximum):
@@ -35,7 +63,7 @@ def ask_number(label, minimum, maximum):
 
 def ask_parts():
     while True:
-        parts = {part.strip() for part in input("Solved parts (e.g. 1,2 or 1): ").split(",")}
+        parts = {part.strip() for part in input("Puzzle parts solved (1, 2 or 1,2 for both): ").split(",")}
         if parts <= {"1", "2"}:
             return parts
         print("ERROR: Enter 1, 2 or 1,2.")
@@ -72,10 +100,9 @@ def main():
     if len(year_cells) != len(rows):
         raise ValueError("A year row has an unexpected format. Check its star count and maximum.")
 
-    updated = input("Date updated: ").strip()
-    if not updated:
-        raise ValueError("Date cannot be empty.")
-    year = ask_number("Year", START_YEAR, END_YEAR)
+    updated = ask_update_date()
+    print("\nAdvent of Code puzzle details")
+    year = ask_number("Puzzle year", START_YEAR, END_YEAR)
     row = rows.get(year)
     if year <= 2024:
         days = 25
@@ -87,7 +114,7 @@ def main():
         days = DAYS_FROM_2025
     if days < 1 or (row and int(row["maximum"]) != days * 2):
         raise ValueError(f"Check the maximum for {year} in the README. Expected {days * 2} stars.")
-    day = ask_number("Day", 1, days)
+    day = ask_number("Puzzle day", 1, days)
     parts = ask_parts()
     puzzle = f"{year} Day {day} Part " + " & ".join(sorted(parts))
     if re.match(rf"{year}\s+Day\s+{day}\b", latest[1], re.I):
@@ -106,7 +133,7 @@ def main():
         possible += days * 2
     edits = [(total.start(), total.end(), format_row(total, "Total", earned, possible))]
     if row:
-        edits.append((row.start("stars"), row.end("stars"), str(stars)))
+        edits.append((row.start("stars"), row.end("suffix"), f"{stars}*"))
     else:
         # Follow the ordering and indentation of the existing annual rows.
         years = list(rows)
